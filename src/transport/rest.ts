@@ -1,5 +1,5 @@
 import { requestUrl, type RequestUrlParam, type RequestUrlResponse } from "obsidian";
-import type { CreateTaskInput, FlowTask, ProjectRef, TagRef } from "../types";
+import type { CreateTaskInput, FlowTask, ProjectRef, TagRef, TaskPatch } from "../types";
 
 export interface HttpRequester {
   request(options: RequestUrlParam): Promise<RequestUrlResponse>;
@@ -50,7 +50,7 @@ export class RestTransport {
     return normalizeTask(response.json);
   }
 
-  async updateTask(id: string, patch: Partial<FlowTask>): Promise<FlowTask> {
+  async updateTask(id: string, patch: TaskPatch): Promise<FlowTask> {
     const response = await this.call("PATCH", `/tasks/${encodeURIComponent(id)}`, toApiTaskPatch(patch));
     return normalizeTask(response.json);
   }
@@ -104,7 +104,7 @@ function describeHttpError(status: number): string {
   return `Super Productivity returned HTTP ${status}.`;
 }
 
-function toApiTaskPatch(patch: Partial<FlowTask>): Record<string, unknown> {
+function toApiTaskPatch(patch: TaskPatch): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   if (patch.title !== undefined) result.title = patch.title;
   if (patch.notes !== undefined) result.notes = patch.notes;

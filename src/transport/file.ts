@@ -1,5 +1,5 @@
 import type { DataAdapter } from "obsidian";
-import type { CreateTaskInput, FlowTask } from "../types";
+import type { CreateTaskInput, FlowTask, TaskPatch } from "../types";
 
 interface CommandEnvelope {
   id: string;
@@ -24,7 +24,7 @@ export class FileTransport {
     }
   }
 
-  async enqueue(type: CommandEnvelope["type"], payload: CreateTaskInput | Partial<FlowTask> | string): Promise<void> {
+  async enqueue(type: CommandEnvelope["type"], payload: CreateTaskInput | TaskPatch | string): Promise<void> {
     const command: CommandEnvelope = { id: crypto.randomUUID(), type, payload, createdAt: new Date().toISOString() };
     const folder = `${this.root}/commands`;
     await this.adapter.mkdir(this.root).catch(() => undefined);

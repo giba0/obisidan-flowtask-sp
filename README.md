@@ -156,6 +156,18 @@ The marker is hidden in Live Preview and Reading View and remains visible in Sou
 - Reopening the task in Super Productivity unchecks the linked note checkbox.
 - Remote completion synchronization runs during polling even when the FlowTask panel is closed.
 
+### Due date synchronization
+
+Due dates of linked tasks are synchronized in both directions:
+
+- Moving an open task to another day in Super Productivity updates the date in the note. FlowTask replaces an existing `📅`, `⏳`, or `@YYYY-MM-DD` date in place and adds `📅 YYYY-MM-DD` before the identity marker when the line has none.
+- Removing the due date in Super Productivity removes the explicit date from the note.
+- Changing or removing the explicit date in the note sends the new value to Super Productivity as `dueDay`.
+- Relative tokens such as `@tomorrow` are only used when a task is created and are never updated.
+- If the date changed on both sides, Super Productivity wins. After Obsidian starts, the first poll also takes the Super Productivity date.
+- Dates are synchronized only while FlowTask is connected to the Local REST API, never from the file fallback snapshot. Completed and archived tasks keep their note date.
+- A task scheduled with a time in Super Productivity is written to the note as its local day.
+
 ### Subtasks from notes
 
 Indented checkboxes under an imported parent are created as Super Productivity subtasks:
@@ -182,7 +194,7 @@ FlowTask is compatible with the common Obsidian Tasks format:
 - [ ] Prepare the demo #sp 📅 2026-09-21
 ```
 
-The task remains a normal Obsidian Tasks item. FlowTask only adds its hidden identity marker and sends the due date to Super Productivity as `dueDay`.
+The task remains a normal Obsidian Tasks item. FlowTask adds its hidden identity marker, sends the due date to Super Productivity as `dueDay`, and keeps the `📅` date in step with the task afterwards. See [Due date synchronization](#due-date-synchronization).
 
 See the official Tasks documentation for the full Tasks syntax:
 
@@ -411,6 +423,10 @@ Use a supported date marker:
 
 Do not use a locale-formatted date such as `20/09/2026` when creating a task from the note.
 
+### The date in my note changed or disappeared
+
+FlowTask synchronizes due dates with Super Productivity. When the date changed on both sides, or the note was edited while Obsidian was closed, the Super Productivity date wins and replaces the note date. A task without a due date in Super Productivity has its explicit note date removed. See [Due date synchronization](#due-date-synchronization).
+
 ### The task shows `##sp`
 
 Update to the latest plugin build. FlowTask normalizes legacy tag settings and prevents the routing tag from being appended as a second hash-prefixed tag. Existing tasks already containing `##sp` must be edited once in Super Productivity.
@@ -550,6 +566,8 @@ For security reports, see [SECURITY.md](SECURITY.md) instead of opening a public
 - The file fallback requires a companion process or integration to consume its command queue.
 - Project ordering is a FlowTask presentation preference and does not reorder projects in Super Productivity.
 - The plugin is desktop-only.
+- Due dates changed in a note while Obsidian is closed are replaced by the Super Productivity date on the next start.
+- Relative date tokens such as `@tomorrow` are resolved once on import and never updated.
 
 ## License
 
