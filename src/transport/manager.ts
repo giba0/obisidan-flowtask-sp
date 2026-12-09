@@ -1,5 +1,5 @@
 import { Notice, type App } from "obsidian";
-import type { BridgeSettings, CreateTaskInput, FlowTask, ProjectRef, TagRef } from "../types";
+import type { BridgeSettings, CreateTaskInput, FlowTask, ProjectRef, TagRef, TaskPatch } from "../types";
 import { FileTransport } from "./file";
 import { RestApiError, RestTransport } from "./rest";
 import { enrichTaskReferences } from "../domain/task-presentation";
@@ -66,7 +66,7 @@ export class TransportManager {
     catch { if (this.settings.enableFileFallback) { await this.file.enqueue("create", input); this._state = "fallback"; new Notice("SP is offline: task queued for sync."); } return undefined; }
   }
 
-  async updateTask(id: string, patch: Partial<FlowTask>): Promise<FlowTask | undefined> {
+  async updateTask(id: string, patch: TaskPatch): Promise<FlowTask | undefined> {
     try { return await this.rest.updateTask(id, patch); }
     catch { if (this.settings.enableFileFallback) { await this.file.enqueue("update", { ...patch, id }); this._state = "fallback"; } return undefined; }
   }

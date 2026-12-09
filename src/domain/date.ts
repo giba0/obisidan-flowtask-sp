@@ -56,6 +56,12 @@ function addDays(year: number, month: number, day: number, days: number): string
   return isoDate(result.getUTCFullYear(), result.getUTCMonth() + 1, result.getUTCDate());
 }
 
+export function toLocalIsoDate(date: Date, context: DateContext = {}): string {
+  const timeZone = context.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const parts = localParts(date, timeZone);
+  return isoDate(parts.year, parts.month, parts.day);
+}
+
 /** Resolves user-facing date tokens to a date-only value in the requested timezone. */
 export function resolveDateToken(token: string, context: DateContext = {}): string | undefined {
   const normalized = token.trim().toLowerCase().replace(/^@/, "").replace(/\s+/g, " ");

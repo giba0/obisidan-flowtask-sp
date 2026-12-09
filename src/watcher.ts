@@ -1,5 +1,6 @@
 import { Notice, TFile, type App, type EventRef, type Vault } from "obsidian";
 import { parseCheckboxLine } from "./domain/parser";
+import { collectRemoteDueDates, readLineDueDate, resolveRemoteDueDate, writeLineDueDate } from "./domain/due-date-sync";
 import type { FlowTask } from "./types";
 import { TransportManager } from "./transport/manager";
 
@@ -10,6 +11,8 @@ export class CheckboxWatcher {
   private readonly timers = new Map<string, number>();
   private readonly processing = new Set<string>();
   private readonly syncedStates = new Map<string, boolean>();
+  private readonly syncedDueDates = new Map<string, string | null>();
+  private readonly supersededDueDates = new Map<string, string | null>();
 
   constructor(private readonly app: App, private readonly transport: TransportManager, private importTag = "sp") {}
 
@@ -63,6 +66,7 @@ export class CheckboxWatcher {
         await this.transport.updateTask(marker, { status: match.checked ? "done" : "open" });
         this.syncedStates.set(stateKey, match.checked);
       }
+      await this.pushNoteDueDate(marker, line);
       return marker;
     }
 
@@ -97,8 +101,26 @@ export class CheckboxWatcher {
     return task.id;
   }
 
-  async syncRemoteCompletions(tasks: FlowTask[]): Promise<void> {
+  private async pushNoteDueDate(taskId: string, line: string): Promise<void> {
+    const note = readLineDueDate(line);
+    const baseline = this.syncedDueDates.get(taskId);
+    if (baseline === undefined || note === baseline) return;
+    if (!(await this.transport.updateTask(taskId, { dueDate: note }))) return;
+    this.supersededDueDates.set(taskId, baseline);
+    this.syncedDueDates.set(taskId, note);
+  }
+
+  private syncLineDueDate(taskId: string, line: string, remote: string | null): string {
+    const action = resolveRemoteDueDate(readLineDueDate(line), remote, this.syncedDueDates.get(taskId), this.supersededDueDates.get(taskId));
+    if (action.kind === "keep-local") return line;
+    this.syncedDueDates.set(taskId, action.date);
+    this.supersededDueDates.delete(taskId);
+    return action.kind === "write-note" ? writeLineDueDate(line, action.date) : line;
+  }
+
+  async syncRemoteCompletions(tasks: FlowTask[], options: { syncDueDates?: boolean } = {}): Promise<void> {
     const states = new Map(tasks.map((task) => [task.id, task.status === "done"]));
+    const dueDates = options.syncDueDates ? collectRemoteDueDates(tasks) : new Map<string, string | null>();
     // Required to find linked checkboxes in any note when completion changes in SP.
     for (const file of this.app.vault.getMarkdownFiles()) {
       const original = await this.app.vault.read(file);
@@ -119,6 +141,10 @@ export class CheckboxWatcher {
         if (remoteDone === undefined) return;
         const migrated = line.replace(LEGACY_MARKER_RE, `%%sp-id:${marker}%%`);
         if (migrated !== line) { lines[index] = migrated; changed = true; }
+        if (marker && dueDates.has(marker)) {
+          const dated = this.syncLineDueDate(marker, lines[index], dueDates.get(marker) ?? null);
+          if (dated !== lines[index]) { lines[index] = dated; changed = true; }
+        }
         if (!local || local.checked === remoteDone) return;
         lines[index] = lines[index].replace(/^(\s*-\s+\[)[ xX](\])/, `$1${remoteDone ? "x" : " "}$2`);
         changed = true;

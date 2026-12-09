@@ -4,7 +4,7 @@ All notable changes to FlowTask For Super Productivity are documented here.
 
 ## Unreleased
 
-- Future changes.
+- Added two-way due date synchronization between linked note checkboxes and Super Productivity tasks.
 
 ## 0.1.8
 

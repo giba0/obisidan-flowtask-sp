@@ -22,6 +22,8 @@ export interface FlowTask {
   raw?: unknown;
 }
 
+export type TaskPatch = Omit<Partial<FlowTask>, "dueDate"> & { dueDate?: string | null };
+
 export interface ProjectRef {
   id: string;
   name: string;

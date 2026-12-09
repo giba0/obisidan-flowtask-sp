@@ -1,5 +1,5 @@
 import { Notice, Plugin } from "obsidian";
-import { DEFAULT_SETTINGS, type BridgeSettings } from "./types";
+import { DEFAULT_SETTINGS, type BridgeSettings, type FlowTask } from "./types";
 import { TransportManager } from "./transport/manager";
 import { CheckboxWatcher } from "./watcher";
 import { QuickCaptureModal } from "./ui/quick-capture";
@@ -22,7 +22,7 @@ export default class FlowTaskPlugin extends Plugin {
       leaf,
       this.transport,
       (parentId) => new QuickCaptureModal(this.app, this.transport, parentId).open(),
-      (tasks) => this.watcher.syncRemoteCompletions(tasks),
+      (tasks) => this.syncRemoteTasks(tasks),
       this.settings.projectOrder,
       async (projectOrder) => { this.settings.projectOrder = projectOrder; await this.saveSettings(); },
       () => this.settings.useProjectStyles,
@@ -58,7 +58,11 @@ export default class FlowTaskPlugin extends Plugin {
   private async refreshPanel(): Promise<void> {
     const leaf = this.app.workspace.getLeavesOfType(FLOWTASK_VIEW_TYPE)[0];
     if (leaf?.view instanceof TaskView) await leaf.view.refresh();
-    else await this.watcher.syncRemoteCompletions(await this.transport.refresh("active", true));
+    else await this.syncRemoteTasks(await this.transport.refresh("active", true));
+  }
+
+  private async syncRemoteTasks(tasks: FlowTask[]): Promise<void> {
+    await this.watcher.syncRemoteCompletions(tasks, { syncDueDates: this.transport.state === "connected" });
   }
 
   private registerCommands(): void {

@@ -24,6 +24,14 @@ describe("Super Productivity task fields", () => {
     expect(body).not.toHaveProperty("status");
   });
 
+  it("maps a moved and a cleared due date to dueDay", async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    const transport = new RestTransport("http://127.0.0.1:3876", "token", { request: async (value) => { bodies.push(JSON.parse(String(value.body ?? "{}")) as Record<string, unknown>); return response({ ok: true, data: { id: "1", title: "Task" } }); } });
+    await transport.updateTask("1", { dueDate: "2026-10-01" });
+    await transport.updateTask("1", { dueDate: null });
+    expect(bodies).toEqual([{ dueDay: "2026-10-01" }, { dueDay: null }]);
+  });
+
   it("uses the task-control endpoints for current task and pause", async () => {
     const requests: RequestUrlParam[] = [];
     const transport = new RestTransport("http://127.0.0.1:3876", "token", { request: async (value) => { requests.push(value); return response({ ok: true, data: null }); } });

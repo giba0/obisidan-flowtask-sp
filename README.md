@@ -156,6 +156,18 @@ The marker is hidden in Live Preview and Reading View and remains visible in Sou
 - Reopening the task in Super Productivity unchecks the linked note checkbox.
 - Remote completion synchronization runs during polling even when the FlowTask panel is closed.
 
+### Due date synchronization
+
+Due dates of linked tasks are synchronized in both directions:
+
+- Moving an open task to another day in Super Productivity updates the date in the note. FlowTask replaces an existing `📅`, `⏳`, or `@YYYY-MM-DD` date in place and adds `📅 YYYY-MM-DD` before the identity marker when the line has none.
+- Removing the due date in Super Productivity removes the explicit date from the note.
+- Changing or removing the explicit date in the note sends the new value to Super Productivity as `dueDay`.
+- Relative tokens such as `@tomorrow` are only used when a task is created and are never updated.
+- If the date changed on both sides, Super Productivity wins. After Obsidian starts, the first poll also takes the Super Productivity date.
+- Dates are synchronized only while FlowTask is connected to the Local REST API, never from the file fallback snapshot. Completed and archived tasks keep their note date.
+- A task scheduled with a time in Super Productivity is written to the note as its local day.
+
 ### Subtasks from notes
 
 Indented checkboxes under an imported parent are created as Super Productivity subtasks:
